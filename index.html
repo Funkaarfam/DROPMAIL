@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DropMail — Instant Disposable Email</title>
+  <meta name="description" content="Free temporary email addresses. No signup. Instant inbox. Powered by Co3er Development." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,200;0,700;1,200;1,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ── Overlays ── -->
+  <canvas id="c-noise" class="overlay-canvas overlay-noise" aria-hidden="true"></canvas>
+  <div class="overlay-scanlines" aria-hidden="true"></div>
+  <div class="overlay-vignette"  aria-hidden="true"></div>
+
+  <!-- ── Cursor ── -->
+  <div id="cur-dot"   class="cur-dot"   aria-hidden="true"></div>
+  <div id="cur-trail" class="cur-trail" aria-hidden="true"></div>
+
+  <!-- ── Loader ── -->
+  <div class="loader" id="loader" role="status" aria-label="Loading">
+    <div class="ldr-bg"></div>
+    <div class="ldr-corner ldr-tl"></div>
+    <div class="ldr-corner ldr-tr"></div>
+    <div class="ldr-corner ldr-bl"></div>
+    <div class="ldr-corner ldr-br"></div>
+    <div class="ldr-center">
+      <svg class="ldr-glyph" viewBox="0 0 80 80" fill="none">
+        <circle cx="40" cy="40" r="36" stroke="var(--c-border2)" stroke-width="1"/>
+        <circle cx="40" cy="40" r="36" stroke="var(--c-teal)" stroke-width="1.5" stroke-dasharray="226" class="ldr-ring ldr-ring-1" stroke-linecap="round"/>
+        <circle cx="40" cy="40" r="26" stroke="var(--c-teal)" stroke-width="1" stroke-dasharray="163" opacity=".5" class="ldr-ring ldr-ring-2" stroke-linecap="round"/>
+        <g class="ldr-mark">
+          <path d="M40 18 L44 26 L40 24 L36 26 Z" fill="var(--c-teal)"/>
+        </g>
+        <circle cx="40" cy="40" r="4" fill="var(--c-teal)" class="ldr-dot"/>
+      </svg>
+      <div class="ldr-wordmark">Drop<span>Mail</span></div>
+      <div class="ldr-status" id="ldr-status">initializing</div>
+      <div class="ldr-bar-wrap"><div class="ldr-bar" id="ldr-bar"></div></div>
+    </div>
+  </div>
+
+  <!-- ── Navbar ── -->
+  <nav class="navbar" id="navbar" role="navigation" aria-label="Main navigation">
+    <div class="nav-shell">
+      <a href="/" class="nav-logo" aria-label="DropMail home">
+        <svg class="nav-logo-svg" viewBox="0 0 28 28" fill="none">
+          <rect x="2" y="6" width="24" height="17" rx="3" stroke="var(--c-teal)" stroke-width="1.4"/>
+          <path d="M2 10l12 8 12-8" stroke="var(--c-teal)" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span class="nav-logo-name">Drop<em>Mail</em></span>
+      </a>
+
+      <ul class="nav-links" id="nav-links" role="list">
+        <li><a href="#home"     class="nav-a act" data-idx="01">Home</a></li>
+        <li><a href="#features" class="nav-a"     data-idx="02">Features</a></li>
+        <li><a href="#inbox"    class="nav-a"     data-idx="03">Inbox</a></li>
+        <li><a href="#faq"      class="nav-a"     data-idx="04">FAQ</a></li>
+      </ul>
+
+      <div class="nav-end">
+        <div class="nav-clock" id="clk-time" aria-live="off">00:00:00</div>
+        <button class="nav-theme" id="theme-btn" aria-label="Toggle theme">
+          <svg class="ico-sun"  viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <svg class="ico-moon" viewBox="0 0 20 20" fill="none"><path d="M17 14A7 7 0 0 1 6 3a7 7 0 1 0 11 11Z" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+        <button class="btn btn-p nav-cta" onclick="document.getElementById('email-box').scrollIntoView({behavior:'smooth'})">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 4h12v9a1 1 0 01-1 1H3a1 1 0 01-1-1V4z" stroke="currentColor" stroke-width="1.5"/><path d="M2 4l6 5 6-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Get Email
+        </button>
+        <button class="nav-ham" id="nav-ham" aria-expanded="false" aria-label="Menu">
+          <span class="ham-l"></span><span class="ham-l"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile drawer -->
+    <div class="nav-drawer" id="nav-drawer" aria-hidden="true">
+      <a href="#home"     class="drawer-a">Home</a>
+      <a href="#features" class="drawer-a">Features</a>
+      <a href="#inbox"    class="drawer-a">Inbox</a>
+      <a href="#faq"      class="drawer-a">FAQ</a>
+      <a href="#inbox"    class="drawer-a drawer-cta">→ Get Email</a>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════
+       HERO
+  ═══════════════════════════════════════════ -->
+  <section class="hero" id="home">
+    <canvas class="hero-canvas" id="c-hero" aria-hidden="true"></canvas>
+
+    <div class="hero-hud hero-hud-tl" aria-hidden="true">
+      <span class="hud-label">system</span>
+      <span class="hud-sep">/</span>
+      <span class="hud-green">online</span>
+    </div>
+    <div class="hero-hud hero-hud-tr" aria-hidden="true">
+      <span class="hud-label">api</span>
+      <span class="hud-sep">/</span>
+      <span class="hud-green" id="hud-api-status">axilon · connected</span>
+    </div>
+    <div class="hero-hud hero-hud-br" aria-hidden="true">
+      <span id="hud-email-count">0</span>
+      <span class="hud-sep">/</span>
+      <span class="hud-label">emails received</span>
+    </div>
+
+    <div class="hero-inner ctr">
+      <div class="hero-tag" data-r>
+        <span class="tag-pulse"></span>
+        Disposable · Instant · Private
+      </div>
+
+      <h1 class="hero-h1" data-r>
+        <span>Temporary</span>
+        <span class="h1-em"><em>Email.</em></span>
+        <span>Zero Trace.</span>
+      </h1>
+
+      <p class="hero-sub" data-r>
+        // generate a throwaway address in one click — no signup, no spam, no footprint
+      </p>
+
+      <div class="hero-btns" data-r>
+        <button class="btn btn-p" id="hero-gen-btn" onclick="generateEmail()">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M14 2v4h-4M2 14v-4h4M14 6A6 6 0 0 0 3 5M2 10a6 6 0 0 0 11 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Generate Address
+        </button>
+        <a href="#features" class="btn btn-g">
+          <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v4l2.5 1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          How it works
+        </a>
+      </div>
+
+      <div class="hero-stats" data-r>
+        <div class="hs">
+          <span class="hs-n" data-count="0" data-sfx="+" id="stat-received">0+</span>
+          <span class="hs-l">Emails handled</span>
+        </div>
+        <div class="hs-div"></div>
+        <div class="hs">
+          <span class="hs-n">∞</span>
+          <span class="hs-l">Addresses / day</span>
+        </div>
+        <div class="hs-div"></div>
+        <div class="hs">
+          <span class="hs-n">0ms</span>
+          <span class="hs-l">Signup required</span>
+        </div>
+      </div>
+    </div>
+
+    <a href="#inbox" class="hero-scroll" aria-label="Scroll down">
+      <div class="scroll-mouse"><div class="scroll-wheel"></div></div>
+      scroll
+    </a>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       EMAIL GENERATOR
+  ═══════════════════════════════════════════ -->
+  <section class="section s-alt" id="inbox">
+    <div class="ctr">
+      <div class="sec-eye">
+        <span class="eye-num">01</span>
+        <span class="eye-sl">//</span>
+        Your Inbox
+      </div>
+
+      <!-- Email Box Card -->
+      <div class="email-card" id="email-box" data-r>
+        <div class="email-card-header">
+          <div class="email-card-title">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="2" y="4" width="16" height="13" rx="2" stroke="var(--c-teal)" stroke-width="1.4"/><path d="M2 7l8 5 8-5" stroke="var(--c-teal)" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Temporary Address
+          </div>
+          <div id="limit-counter" class="limit-counter"></div>
+          <div class="email-card-meta">
+            <span class="avail-dot" id="status-dot"></span>
+            <span id="status-label" style="font-family:var(--ff-mono);font-size:.72rem;color:var(--c-muted)">generating...</span>
+          </div>
+        </div>
+
+        <!-- Address display -->
+        <div class="email-display-wrap">
+          <div class="email-address-box">
+            <span class="ead-label">Address</span>
+            <span class="ead-value" id="email-addr">—</span>
+          </div>
+          <div class="email-actions">
+            <button class="eact-btn eact-primary" onclick="copyEmail()" title="Copy to clipboard">
+              <svg viewBox="0 0 16 16" fill="none"><rect x="6" y="6" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M4 10H3a1 1 0 01-1-1V3a1 1 0 011-1h6a1 1 0 011 1v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              Copy
+            </button>
+            <button class="eact-btn" onclick="generateEmail()" title="New address">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M14 2v4h-4M2 14v-4h4M14 6A6 6 0 0 0 3 5M2 10a6 6 0 0 0 11 1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              New
+            </button>
+            <button class="eact-btn" onclick="fetchInbox()" title="Refresh inbox">
+              <svg id="refresh-icon" viewBox="0 0 16 16" fill="none"><path d="M13.5 2.5v4h-4M2.5 13.5v-4h4M13.5 6.5A5.5 5.5 0 0 0 3 5M2.5 9.5a5.5 5.5 0 0 0 10.5 1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Refresh
+            </button>
+            <button class="eact-btn" onclick="showQR()" title="Show QR code">
+              <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="5" height="5" rx=".5" stroke="currentColor" stroke-width="1.3"/><rect x="10" y="1" width="5" height="5" rx=".5" stroke="currentColor" stroke-width="1.3"/><rect x="1" y="10" width="5" height="5" rx=".5" stroke="currentColor" stroke-width="1.3"/><rect x="2.5" y="2.5" width="2" height="2" fill="currentColor"/><rect x="11.5" y="2.5" width="2" height="2" fill="currentColor"/><rect x="2.5" y="11.5" width="2" height="2" fill="currentColor"/><path d="M10 10h1.5M13 10h2M10 12.5h2M13.5 12.5h1.5M10 15h2M13 14h2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              QR
+            </button>
+          </div>
+        </div>
+
+        <!-- Timer bar -->
+        <div class="timer-wrap">
+          <span class="timer-label-txt">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.5l2 1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Expires in
+          </span>
+          <div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>
+          <span class="timer-val" id="timer-val">--:--</span>
+        </div>
+      </div>
+
+      <!-- Inbox panel -->
+      <div class="inbox-panel" data-r>
+        <div class="inbox-panel-header">
+          <div class="inbox-title-row">
+            <h2 class="inbox-h2">
+              Inbox
+              <span class="inbox-badge" id="inbox-badge">0</span>
+            </h2>
+            <div class="inbox-auto-row">
+              <span class="auto-ping"></span>
+              <span style="font-family:var(--ff-mono);font-size:.68rem;color:var(--c-dim)">auto-refresh 8s</span>
+            </div>
+          </div>
+          <button class="btn btn-g inbox-refresh-btn" id="inbox-refresh-btn" onclick="fetchInbox()">
+            <svg width="13" height="13" id="inbox-refresh-icon" viewBox="0 0 16 16" fill="none"><path d="M13.5 2.5v4h-4M2.5 13.5v-4h4M13.5 6.5A5.5 5.5 0 0 0 3 5M2.5 9.5a5.5 5.5 0 0 0 10.5 1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Refresh
+          </button>
+        </div>
+
+        <div class="inbox-list" id="inbox-list">
+          <!-- Empty state -->
+          <div class="inbox-empty" id="inbox-empty">
+            <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+              <rect x="6" y="12" width="40" height="30" rx="5" stroke="var(--c-border2)" stroke-width="1.5"/>
+              <path d="M6 18l20 13 20-13" stroke="var(--c-border2)" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <p class="inbox-empty-title">Inbox is empty</p>
+            <p class="inbox-empty-sub">Emails sent to your address appear here automatically.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       FEATURES
+  ═══════════════════════════════════════════ -->
+  <section class="section" id="features">
+    <div class="ctr">
+      <div class="sec-eye" data-r>
+        <span class="eye-num">02</span>
+        <span class="eye-sl">//</span>
+        Features
+      </div>
+      <h2 class="sec-title" data-r>
+        Private email,<br><em>zero friction.</em>
+      </h2>
+
+      <div class="feat-grid">
+        <div class="feat-card" data-r style="--fc:#14dca0;--fg:rgba(20,220,160,.08)">
+          <div class="feat-ico">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Instant Generation</h3>
+          <p>New address created in milliseconds. No registration, no form, no friction whatsoever.</p>
+        </div>
+        <div class="feat-card" data-r style="--fc:#a78bfa;--fg:rgba(167,139,250,.08)">
+          <div class="feat-ico">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>100% Anonymous</h3>
+          <p>No account, no tracking, no cookies stored. Your real email stays private forever.</p>
+        </div>
+        <div class="feat-card" data-r style="--fc:#f59e0b;--fg:rgba(245,158,11,.08)">
+          <div class="feat-ico">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Auto-Refresh Inbox</h3>
+          <p>Inbox polls every 8 seconds automatically. New emails appear instantly without any action.</p>
+        </div>
+        <div class="feat-card" data-r style="--fc:#38bdf8;--fg:rgba(56,189,248,.08)">
+          <div class="feat-ico">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="2" width="14" height="20" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M9 18h6M9 14h6M9 10h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <h3>HTML Email Viewer</h3>
+          <p>Read plain text and rich HTML emails natively in your browser. No external apps needed.</p>
+        </div>
+        <div class="feat-card" data-r style="--fc:#fb7185;--fg:rgba(251,113,133,.08)">
+          <div class="feat-ico">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <h3>QR Code Sharing</h3>
+          <p>Share your temp address across devices instantly with a scannable QR code.</p>
+        </div>
+        <div class="feat-card" data-r style="--fc:#14dca0;--fg:rgba(20,220,160,.08)">
+          <div class="feat-ico">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Powered by Axilon</h3>
+          <p>Built on the Axilon Mail API — reliable, fast delivery with global infrastructure.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       HOW IT WORKS — TERMINAL
+  ═══════════════════════════════════════════ -->
+  <section class="section s-alt" id="how">
+    <div class="ctr how-wrap">
+      <div class="how-left" data-r>
+        <div class="sec-eye">
+          <span class="eye-num">03</span>
+          <span class="eye-sl">//</span>
+          How it works
+        </div>
+        <h2 class="sec-title">Simple as<br><em>one click.</em></h2>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">01</div>
+            <div>
+              <div class="step-title">Click "Generate Address"</div>
+              <div class="step-desc">A unique @axilon.app address is created instantly via the API.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">02</div>
+            <div>
+              <div class="step-title">Use it anywhere</div>
+              <div class="step-desc">Sign up for services, newsletters, or anything requiring an email.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">03</div>
+            <div>
+              <div class="step-title">Receive emails live</div>
+              <div class="step-desc">Inbox auto-refreshes every 8 seconds. Click any email to read it.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">04</div>
+            <div>
+              <div class="step-title">Address expires automatically</div>
+              <div class="step-desc">When the timer runs out, address is gone. Generate a fresh one anytime.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="how-right" data-r>
+        <div class="terminal">
+          <div class="term-bar">
+            <span class="term-dot term-r"></span>
+            <span class="term-dot term-y"></span>
+            <span class="term-dot term-g"></span>
+            <span class="term-title">dropmail — terminal</span>
+          </div>
+          <div class="term-body" id="term-body">
+            <span class="term-cursor"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       FAQ
+  ═══════════════════════════════════════════ -->
+  <section class="section" id="faq">
+    <div class="ctr">
+      <div class="sec-eye" data-r>
+        <span class="eye-num">04</span>
+        <span class="eye-sl">//</span>
+        FAQ
+      </div>
+      <h2 class="sec-title" data-r>Common<br><em>questions.</em></h2>
+
+      <div class="faq-grid" data-r>
+        <details class="faq-item">
+          <summary class="faq-q">Is DropMail really free?</summary>
+          <div class="faq-a">Yes. Completely free. No premium plan, no hidden fees. Powered by Co3er Development for the community.</div>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-q">How long does the email address last?</summary>
+          <div class="faq-a">Addresses expire based on the Axilon API TTL (typically 10 minutes). The timer is shown on your inbox. Generate a new one anytime.</div>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-q">Can I send emails from the temp address?</summary>
+          <div class="faq-a">No — DropMail is receive-only. This is by design for privacy and abuse prevention.</div>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-q">Are my emails stored?</summary>
+          <div class="faq-a">No data is stored on our end. Emails live in Axilon's API only. Once the address expires, everything is gone.</div>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-q">Can I use this to bypass email verification?</summary>
+          <div class="faq-a">Yes — that's exactly the use case. Avoid spam by using a throwaway address for one-time signups.</div>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-q">Who built this?</summary>
+          <div class="faq-a">Built by Co3er Development. We build Discord bots, web apps, and tools like this one.</div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       FOOTER
+  ═══════════════════════════════════════════ -->
+  <footer class="footer">
+    <div class="ctr">
+      <div class="ft-top">
+        <div>
+          <a href="/" class="ft-logo">Drop<em>Mail</em></a>
+          <p class="ft-tagline">Disposable email.<br>// no trace left behind.</p>
+        </div>
+        <nav class="ft-nav" aria-label="Footer navigation">
+          <div class="ft-col">
+            <span class="ft-col-head">Product</span>
+            <a href="#inbox">Get Email</a>
+            <a href="#features">Features</a>
+            <a href="#how">How it works</a>
+          </div>
+          <div class="ft-col">
+            <span class="ft-col-head">Info</span>
+            <a href="#faq">FAQ</a>
+            <a href="https://mail.axilon.app" target="_blank" rel="noopener">Axilon API</a>
+          </div>
+          <div class="ft-col">
+            <span class="ft-col-head">Co3er Dev</span>
+            <a href="https://discord.gg/co3er" target="_blank" rel="noopener">Discord</a>
+            <a href="#" target="_blank" rel="noopener">Portfolio</a>
+          </div>
+        </nav>
+      </div>
+      <div class="ft-bottom">
+        <span class="ft-copy">© <span id="ft-year">2026</span> DropMail — Co3er Development. All rights reserved.</span>
+        <span class="ft-build">Built with Axilon Mail API · v1.0.0</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ═══ EMAIL MODAL ═══ -->
+  <div class="modal-overlay" id="msg-overlay" role="dialog" aria-modal="true" aria-labelledby="msg-subject">
+    <div class="modal" id="msg-modal">
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <h3 class="modal-subject" id="msg-subject">Subject</h3>
+          <div class="modal-meta" id="msg-meta"></div>
+        </div>
+        <button class="modal-close" id="msg-close" aria-label="Close email">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Close
+        </button>
+      </div>
+      <div class="modal-body" id="msg-body"></div>
+    </div>
+  </div>
+
+  <!-- ═══ QR MODAL ═══ -->
+  <div class="modal-overlay" id="qr-overlay" role="dialog" aria-modal="true">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 class="modal-subject">QR Code</h3>
+        <button class="modal-close" id="qr-close" aria-label="Close QR">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Close
+        </button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;align-items:center;gap:1.2rem;padding:2rem">
+        <img id="qr-img" src="" alt="QR Code" style="width:200px;height:200px;background:#fff;padding:10px;border-radius:8px" />
+        <p id="qr-label" style="font-family:var(--ff-mono);font-size:.72rem;color:var(--c-muted);word-break:break-all;text-align:center;max-width:220px"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TOAST ═══ -->
+  <div class="toast" id="toast" role="alert" aria-live="assertive"></div>
+
+  <script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "dropmail",
+  "version": "1.0.0",
+  "description": "Disposable email service by Co3er Development",
+  "private": true,
+  "dependencies": {
+    "@vercel/kv": "^1.0.0"
+  }
+}
